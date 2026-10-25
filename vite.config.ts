@@ -25,7 +25,7 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["apple-touch-icon.png"],
+      includeAssets: ["apple-touch-icon-owner.png"],
       workbox: {
         // Without this, the generated service worker's navigateFallback
         // answers EVERY navigation it doesn't have an exact precache
@@ -45,9 +45,9 @@ export default defineConfig({
         display: "standalone",
         start_url: "/",
         icons: [
-          { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
-          { src: "/icon-512.png", sizes: "512x512", type: "image/png" },
-          { src: "/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+          { src: "/icon-owner-192.png", sizes: "192x192", type: "image/png" },
+          { src: "/icon-owner-512.png", sizes: "512x512", type: "image/png" },
+          { src: "/icon-owner-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
         ],
       },
     }),
