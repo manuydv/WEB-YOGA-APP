@@ -9,6 +9,7 @@ interface AuthContextValue {
   staffUser: StaffUser | null;
   studio: Studio | null;
   loading: boolean;
+  loadingTimedOut: boolean;
   refreshStaffUser: () => Promise<void>;
   refreshStudio: () => Promise<void>;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
@@ -27,6 +28,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [staffUser, setStaffUser] = useState<StaffUser | null>(null);
   const [studio, setStudio] = useState<Studio | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadingTimedOut, setLoadingTimedOut] = useState(false);
 
   const loadStudio = useCallback(async (studioId: string | undefined) => {
     if (!studioId) {
@@ -68,12 +70,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data: subscription } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       setSession(nextSession);
       loadStaffUser(nextSession?.user.id).finally(() => {
-        if (mounted) setLoading(false);
+        if (mounted) {
+          setLoading(false);
+          setLoadingTimedOut(false);
+        }
       });
     });
 
+    // The session check and the staff/studio lookup that follows it ride on
+    // a network request with no built-in timeout — a dropped connection or
+    // a backgrounded tab frozen mid-refresh would otherwise leave the app on
+    // the loading screen forever with no way out. Surface a retry option
+    // after a few seconds instead of hanging indefinitely.
+    const safetyTimeout = setTimeout(() => {
+      if (mounted) setLoadingTimedOut(true);
+    }, 8000);
+
     return () => {
       mounted = false;
+      clearTimeout(safetyTimeout);
       subscription.subscription.unsubscribe();
     };
   }, [loadStaffUser]);
@@ -123,6 +138,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       staffUser,
       studio,
       loading,
+      loadingTimedOut,
       refreshStaffUser,
       refreshStudio,
       signIn,
@@ -135,6 +151,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       staffUser,
       studio,
       loading,
+      loadingTimedOut,
       refreshStaffUser,
       refreshStudio,
       signIn,
