@@ -82,6 +82,17 @@ export function recentMonths(count: number): string[] {
   return months;
 }
 
+/** The `count` months after the current month, nearest first — for marking advance payments. */
+export function upcomingMonths(count: number): string[] {
+  const months: string[] = [];
+  const now = new Date();
+  for (let i = 1; i <= count; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth() + i, 1);
+    months.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`);
+  }
+  return months;
+}
+
 /** Whole days between `dateStr` (YYYY-MM-DD) and today, in local time. */
 export function daysSince(dateStr: string): number {
   const then = new Date(dateStr + "T00:00:00");

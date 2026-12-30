@@ -17,11 +17,13 @@ import {
   formatMonth,
   recentMonths,
   today,
+  upcomingMonths,
 } from "@/lib/dates";
 import { getBusinessTypeConfig } from "@/lib/businessTypes";
 import type { Class, Member, Payment, Visit } from "@/types/database";
 
 const HISTORY_MONTHS = 6;
+const ADVANCE_MONTHS = 3;
 const VISIT_HISTORY_LIMIT = 10;
 
 function toFormValues(member: Member): MemberFormValues {
@@ -79,7 +81,7 @@ export default function ClientDetail() {
     setValues(toFormValues(memberRes.data));
 
     if (config.mode === "membership") {
-      const months = recentMonths(HISTORY_MONTHS);
+      const months = [...recentMonths(HISTORY_MONTHS), ...upcomingMonths(ADVANCE_MONTHS)];
       const paymentsRes = await supabase.from("payments").select("*").eq("member_id", id).in("month", months);
       const map: Record<string, Payment> = {};
       for (const payment of paymentsRes.data ?? []) {
@@ -391,6 +393,27 @@ export default function ClientDetail() {
                 </div>
               );
             }
+            return (
+              <button
+                type="button"
+                key={month}
+                disabled={markingPaid}
+                onClick={() => togglePaid(month, !paid)}
+                className="flex w-full items-center justify-between px-4 py-3 text-left disabled:opacity-60"
+              >
+                <div className="text-sm font-semibold text-text">{formatMonth(month)}</div>
+                <div className={`text-sm font-semibold ${paid ? "text-success" : "text-accent"}`}>
+                  {paid ? "Paid · Mark unpaid" : "Unpaid · Mark paid"}
+                </div>
+              </button>
+            );
+          })}
+        </Card>
+
+        <h2 className="mb-2.5 text-[15px] font-bold text-text">Pay in advance</h2>
+        <Card className="mb-6 divide-y divide-border p-0">
+          {upcomingMonths(ADVANCE_MONTHS).map((month) => {
+            const paid = paymentsByMonth[month]?.paid ?? false;
             return (
               <button
                 type="button"
