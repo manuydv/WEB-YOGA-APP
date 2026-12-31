@@ -20,6 +20,8 @@ import {
   upcomingMonths,
 } from "@/lib/dates";
 import { getBusinessTypeConfig } from "@/lib/businessTypes";
+import { formatMoney } from "@/lib/money";
+import { waLink } from "@/lib/whatsapp";
 import type { Class, Member, Payment, Visit } from "@/types/database";
 
 const HISTORY_MONTHS = 6;
@@ -62,6 +64,7 @@ export default function ClientDetail() {
   const [loggingVisit, setLoggingVisit] = useState(false);
   const [savingPin, setSavingPin] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [receipt, setReceipt] = useState<{ month: string; message: string } | null>(null);
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -179,6 +182,16 @@ export default function ClientDetail() {
       return;
     }
     await load();
+
+    if (nextPaid) {
+      const message = `Hi ${member.name}, this confirms we've received your payment of ${formatMoney(
+        member.monthly_fee,
+        studio?.currency ?? "INR"
+      )} for ${formatMonth(month)} at ${studio?.name ?? "the studio"}. Thank you!`;
+      setReceipt({ month, message });
+    } else {
+      setReceipt(null);
+    }
   };
 
   const handleLogVisit = async () => {
@@ -378,6 +391,24 @@ export default function ClientDetail() {
             </Button>
           </div>
         </Card>
+
+        {receipt ? (
+          <Card className="mb-6">
+            <p className="mb-2 text-sm text-text-muted">{formatMonth(receipt.month)} marked paid.</p>
+            {member.phone ? (
+              <a
+                href={waLink(member.phone, receipt.message)}
+                target="_blank"
+                rel="noreferrer"
+                className="block rounded-xl bg-accent py-2.5 text-center text-sm font-semibold text-white"
+              >
+                Send WhatsApp receipt
+              </a>
+            ) : (
+              <p className="text-center text-xs text-text-muted">No phone number on file.</p>
+            )}
+          </Card>
+        ) : null}
 
         <h2 className="mb-2.5 text-[15px] font-bold text-text">Payment history</h2>
         <Card className="mb-6 divide-y divide-border p-0">
